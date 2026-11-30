@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.10] - 2026-11-30
+
+### Changed
+
+- **Breaking:** `SessionEvent.BeginIdentityVerification`
+  (`begin_identity_verification`) is removed - the server now rejects it. Use
+  `SessionEvent.IdentityVerificationInitiated`
+  (`identity_verification_initiated`) instead.
+
+### Added
+
+- `SessionEvent.IdentityVerificationInProgress`
+  (`identity_verification_inprogress`) and
+  `SessionEvent.IdentityVerificationCompleted`
+  (`identity_verification_completed`). Each identity verification event takes
+  optional `meta` and becomes the session's `last_step`.
+
 ## [0.0.9] - 2026-11-28
 
 ### Fixed

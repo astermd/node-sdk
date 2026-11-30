@@ -33,7 +33,7 @@ export interface SessionEventCreateOptions {
   page?: SessionEventPage;
   /**
    * Optional event payload, stored with the event exactly as sent - for
-   * example `{ method: 'ssn' }` on {@link SessionEvent.BeginIdentityVerification}.
+   * example `{ method: 'ssn' }` on {@link SessionEvent.IdentityVerificationInitiated}.
    */
   meta?: Record<string, unknown>;
 }
@@ -43,8 +43,9 @@ export interface SessionEventCreateOptions {
  *
  * Where {@link Carts}, {@link CheckoutEvents} and {@link IntakeSubmissions}
  * record the funnel steps tied to their own records, this resource records the
- * moments in between: every page the visitor opens, and when they start identity
- * verification. Each event is appended to the session's event log.
+ * moments in between: every page the visitor opens, and each stage of identity
+ * verification - initiated, in progress, completed. Each event is appended to
+ * the session's event log.
  *
  * Send a {@link SessionEvent.PageView} on every page load. The page becomes the
  * session's `last_page` - where a visitor who drops off left - and counts as
@@ -71,9 +72,12 @@ export class SessionEvents extends AbstractResource {
    *
    * For {@link SessionEvent.PageView}, `page` describes the page opened and
    * becomes the session's `last_page`; the session's funnel step is left as it
-   * was. For {@link SessionEvent.BeginIdentityVerification}, any `meta` is stored
-   * with the event as sent. Inspect `data()` for the recorded event, including its
-   * `_id`.
+   * was. The identity verification events -
+   * {@link SessionEvent.IdentityVerificationInitiated},
+   * {@link SessionEvent.IdentityVerificationInProgress} and
+   * {@link SessionEvent.IdentityVerificationCompleted} - each become the session's
+   * `last_step`; any `meta` is stored with the event as sent. Inspect `data()`
+   * for the recorded event, including its `_id`.
    *
    * @param options The session, the event, and its page or payload.
    * @returns The recorded event; `data()` holds `{ _id, session, event, meta, channel_id, created_at, … }`.

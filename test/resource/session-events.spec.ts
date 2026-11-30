@@ -27,20 +27,34 @@ describe('SessionEvents.create', () => {
     expect(JSON.parse(request.body)).toEqual({ session: 's-1', event: 'page_view', page });
   });
 
-  it('posts begin_identity_verification with its meta and no page', async () => {
+  it.each([
+    [SessionEvent.IdentityVerificationInitiated, 'identity_verification_initiated'],
+    [SessionEvent.IdentityVerificationInProgress, 'identity_verification_inprogress'],
+    [SessionEvent.IdentityVerificationCompleted, 'identity_verification_completed'],
+  ])('posts %s with its meta and no page', async (event, wire) => {
+    const { transport, http } = makeHarness();
+    http.enqueueJson(201, OK_ENVELOPE);
+
+    await new SessionEvents(transport).create({ session: 's-1', event, meta: { method: 'ssn' } });
+
+    const request = http.lastRequest();
+    expect(request.url).toBe('https://api.astermd.com/v1/sales/session-events/create');
+    expect(request.method).toBe('POST');
+    expect(JSON.parse(request.body)).toEqual({ session: 's-1', event: wire, meta: { method: 'ssn' } });
+  });
+
+  it('posts an identity verification event without meta', async () => {
     const { transport, http } = makeHarness();
     http.enqueueJson(201, OK_ENVELOPE);
 
     await new SessionEvents(transport).create({
       session: 's-1',
-      event: SessionEvent.BeginIdentityVerification,
-      meta: { method: 'ssn' },
+      event: SessionEvent.IdentityVerificationCompleted,
     });
 
     expect(JSON.parse(http.lastRequest().body)).toEqual({
       session: 's-1',
-      event: 'begin_identity_verification',
-      meta: { method: 'ssn' },
+      event: 'identity_verification_completed',
     });
   });
 

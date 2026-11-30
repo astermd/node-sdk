@@ -99,7 +99,7 @@ src/
 ├── enum/
 │   ├── event.ts                pre_qualifying_* / intake_* events
 │   ├── checkout-event.ts      checkout_visited / added_*_info / upsell_* / order_* events
-│   ├── session-event.ts       page_view / begin_identity_verification
+│   ├── session-event.ts       page_view / identity_verification_*
 │   ├── page-type.ts           home / product / cart / … / other
 │   └── identity-check.ts      crosscheck / dob_verify / ssn_verify
 └── errors/

@@ -61,7 +61,9 @@ describe('SessionEvent', () => {
   it('maps every case to its wire value', () => {
     expect(SessionEvent).toEqual({
       PageView: 'page_view',
-      BeginIdentityVerification: 'begin_identity_verification',
+      IdentityVerificationInitiated: 'identity_verification_initiated',
+      IdentityVerificationInProgress: 'identity_verification_inprogress',
+      IdentityVerificationCompleted: 'identity_verification_completed',
     });
   });
 
