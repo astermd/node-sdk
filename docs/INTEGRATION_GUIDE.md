@@ -535,8 +535,16 @@ several can be fetched in one round-trip.
 - `SessionEvent.PageView` — `page` is required: `{ type, path, url?, title?,
 referrer?, product_id? }`, where `type` is a `PageType` (`Home`, `Product`,
   `Cart`, `Intake`, `Checkout`, `Upsell`, `ThankYou`, `Cms`, `Other`).
-- `SessionEvent.BeginIdentityVerification` — send when the visitor starts
-  identity verification; optional `meta` is stored as sent.
+- `SessionEvent.IdentityVerificationInitiated` — send when the visitor starts
+  identity verification.
+- `SessionEvent.IdentityVerificationInProgress` — send as the visitor moves
+  through a step of identity verification (e.g. a document uploaded).
+- `SessionEvent.IdentityVerificationCompleted` — send when the visitor finishes
+  identity verification.
+
+Each identity verification event becomes the session's `last_step`; optional
+`meta` is stored with the event as sent. Any other `event` value is rejected by
+the server.
 
 ### `intakeSubmissions()`
 
