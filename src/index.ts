@@ -40,6 +40,8 @@ export { Opportunities } from './resource/opportunities.js';
 export {
   Treatments,
   type TreatmentSyncOptions,
+  type TreatmentSyncOrder,
+  type TreatmentSyncOrderItem,
   type TreatmentPaymentOptions,
   type TreatmentCardOptions,
   type TreatmentCardType,

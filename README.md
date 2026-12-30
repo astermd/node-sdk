@@ -63,11 +63,27 @@ await client.intakeSubmissions().update({
   ],
 });
 
+// Have a follow-up token? Pass `followUpToken` to create() or update().
+
 // 5. After external payment settles, create the treatment (= order)
 await client.treatments().create({
   external_order_id: 'EXT-123',
   patient: { id: '...' },
   product: { id: '...' },
+});
+
+// Or, when checkout happened elsewhere, reconcile the orders by id or with details
+await client.treatments().sync({
+  session,
+  userAgent: 'the-visitor-user-agent',
+  orderIds: [
+    'EXT-124',
+    {
+      order_id: 'EXT-125',
+      order_type: 'straight_sale',
+      items: [{ product_id: '...', quantity: 1, unit_amount: 4999 }], // cents
+    },
+  ],
 });
 ```
 

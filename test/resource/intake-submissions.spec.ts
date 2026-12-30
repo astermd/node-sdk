@@ -148,3 +148,43 @@ describe('IntakeSubmissions.update', () => {
     expect(JSON.parse(http.lastRequest().body)).toMatchObject({ progress: { current_step: 4 } });
   });
 });
+
+describe.each([
+  ['create', 'https://api.astermd.com/v1/sales/intake-submissions/create'],
+  ['update', 'https://api.astermd.com/v1/sales/intake-submissions/update/s-1'],
+] as const)('IntakeSubmissions.%s followUpToken', (method, url) => {
+  const options = { session: 's-1', event: Event.IntakeInitiated, teleformId: 'tf-1', data };
+  const body = { session: 's-1', event: 'intake_initiated', teleform_id: 'tf-1', data };
+
+  it('sends the token as an encoded query param and leaves the body unchanged', async () => {
+    const { transport, http } = makeHarness();
+    http.enqueueJson(200, OK_ENVELOPE);
+
+    await new IntakeSubmissions(transport)[method]({ ...options, followUpToken: 'a+b/c=&d e' });
+
+    const request = http.lastRequest();
+    expect(request.url).toBe(`${url}?follow_up_token=a%2Bb%2Fc%3D%26d+e`);
+    expect(new URL(request.url).searchParams.get('follow_up_token')).toBe('a+b/c=&d e');
+    expect(JSON.parse(request.body)).toEqual(body);
+  });
+
+  it('omits the query param when the token is not supplied', async () => {
+    const { transport, http } = makeHarness();
+    http.enqueueJson(200, OK_ENVELOPE);
+
+    await new IntakeSubmissions(transport)[method](options);
+
+    expect(http.lastRequest().url).toBe(url);
+  });
+
+  it('omits the query param when the token is an empty string', async () => {
+    const { transport, http } = makeHarness();
+    http.enqueueJson(200, OK_ENVELOPE);
+
+    await new IntakeSubmissions(transport)[method]({ ...options, followUpToken: '' });
+
+    const request = http.lastRequest();
+    expect(request.url).toBe(url);
+    expect(JSON.parse(request.body)).toEqual(body);
+  });
+});
