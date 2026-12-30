@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.11] - 2026-12-30
+
+### Added
+
+- `intakeSubmissions().create()` and `intakeSubmissions().update()` accept an
+  optional `followUpToken`, sent as the `follow_up_token` query parameter and
+  omitted when unset or empty. The request body is unchanged.
+- `treatments().sync()` accepts order objects in `orderIds` alongside plain
+  order ids, typed as `TreatmentSyncOrder` and `TreatmentSyncOrderItem`. Objects
+  are sent as written; `unit_amount` is in cents.
+
 ## [0.0.10] - 2026-11-30
 
 ### Changed

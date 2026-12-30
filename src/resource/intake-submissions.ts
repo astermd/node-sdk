@@ -5,6 +5,7 @@ import type { Event } from '../enum/event.js';
 import { ApiError } from '../errors/index.js';
 import { FileUpload } from '../http/file-upload.js';
 import type { Transport } from '../http/transport.js';
+import type { QueryParams } from '../http/url-builder.js';
 import type { Response as ApiResponse } from '../response.js';
 import { AbstractResource } from './abstract-resource.js';
 
@@ -36,6 +37,12 @@ export interface IntakeWriteOptions {
    * got before abandoning.
    */
   progress?: Record<string, unknown>;
+  /**
+   * Optional follow-up token for this submission. Sent as the `follow_up_token`
+   * query parameter, never in the body; omitted when unset or empty. Debug logs
+   * record request URLs verbatim, so the token appears in them.
+   */
+  followUpToken?: string;
 }
 
 /** Options for {@link IntakeSubmissions.uploadFile}. */
@@ -179,7 +186,8 @@ export class IntakeSubmissions extends AbstractResource {
    * state machine on the event, so passing the wrong one puts the flow in the
    * wrong state rather than failing loudly.
    *
-   * @param options The session, event, teleform, answers, and optional progress.
+   * @param options The session, event, teleform, answers, and optional progress
+   *   and follow-up token.
    * @returns The created submission.
    * @throws {ValidationError} If the answers or the event are rejected.
    * @throws {NotFoundError} If the session or teleform does not exist.
@@ -191,6 +199,7 @@ export class IntakeSubmissions extends AbstractResource {
       service: 'sales',
       method: 'POST',
       path: '/intake-submissions/create',
+      query: intakeQuery(options),
       body: intakeBody(options),
     });
   }
@@ -203,7 +212,8 @@ export class IntakeSubmissions extends AbstractResource {
    * so far, since the server treats the payload as the current state of the form
    * rather than a patch.
    *
-   * @param options The session, event, teleform, answers, and optional progress.
+   * @param options The session, event, teleform, answers, and optional progress
+   *   and follow-up token.
    * @returns The updated submission.
    * @throws {ValidationError} If the answers or the event are rejected.
    * @throws {NotFoundError} If no submission exists for the session.
@@ -216,6 +226,7 @@ export class IntakeSubmissions extends AbstractResource {
       method: 'PUT',
       path: '/intake-submissions/update/{session}',
       pathParams: { session: options.session },
+      query: intakeQuery(options),
       body: intakeBody(options),
     });
   }
@@ -555,6 +566,10 @@ function intakeBody(options: IntakeWriteOptions): Record<string, unknown> {
   }
 
   return body;
+}
+
+function intakeQuery(options: IntakeWriteOptions): QueryParams {
+  return options.followUpToken ? { follow_up_token: options.followUpToken } : {};
 }
 
 /**

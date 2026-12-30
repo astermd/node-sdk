@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { TreatmentSyncOrder } from '../../src/index.js';
 import { Treatments } from '../../src/resource/treatments.js';
 import { OK_ENVELOPE, makeHarness } from '../support/harness.js';
 
@@ -70,6 +71,57 @@ describe('Treatments.sync', () => {
     expect(JSON.parse(request.body)).toEqual({
       session_id: 's-1',
       order_ids: ['EXT-1', 'EXT-2'],
+    });
+  });
+
+  it('sends order objects verbatim alongside plain order ids', async () => {
+    const { transport, http } = makeHarness();
+    http.enqueueJson(200, OK_ENVELOPE);
+
+    const cycle: TreatmentSyncOrder = {
+      order_id: 'EXT-2',
+      order_type: 'cycle',
+      items: [
+        { plan_id: 'plan-1', quantity: 1, unit_amount: 19900, name: 'Monthly plan' },
+        { product_id: 'pr-1', variant_id: 'v-1', quantity: 2, unit_amount: 0 },
+      ],
+      coupon_id: 'coupon-1',
+      next_renewal_at: '2027-01-30T00:00:00.000Z',
+      upsell: false,
+    };
+    const straightSale: TreatmentSyncOrder = {
+      order_id: 'EXT-3',
+      order_type: 'straight_sale',
+      items: [{ product_id: 'pr-2', quantity: 1, unit_amount: 4999 }],
+    };
+
+    await new Treatments(transport).sync({
+      session: 's-1',
+      orderIds: ['EXT-1', cycle, straightSale],
+      userAgent: 'Mozilla/5.0 (test)',
+    });
+
+    expect(JSON.parse(http.lastRequest().body)).toEqual({
+      session_id: 's-1',
+      order_ids: [
+        'EXT-1',
+        {
+          order_id: 'EXT-2',
+          order_type: 'cycle',
+          items: [
+            { plan_id: 'plan-1', quantity: 1, unit_amount: 19900, name: 'Monthly plan' },
+            { product_id: 'pr-1', variant_id: 'v-1', quantity: 2, unit_amount: 0 },
+          ],
+          coupon_id: 'coupon-1',
+          next_renewal_at: '2027-01-30T00:00:00.000Z',
+          upsell: false,
+        },
+        {
+          order_id: 'EXT-3',
+          order_type: 'straight_sale',
+          items: [{ product_id: 'pr-2', quantity: 1, unit_amount: 4999 }],
+        },
+      ],
     });
   });
 

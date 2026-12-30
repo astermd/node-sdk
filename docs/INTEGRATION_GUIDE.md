@@ -478,7 +478,8 @@ const treatment = (
 
 > **Alternative when the order originates in an external CRM:** if your CRM is
 > the source of truth for the order record and you only need AsterMD to be
-> aware of it, call `client.treatments().sync({ session, orderIds: ['28618'] })`
+> aware of it, call
+> `client.treatments().sync({ session, orderIds: ['28618'], userAgent })`
 > instead of `treatments().create(...)`.
 
 ### Step 11 — Resume from any step
@@ -563,9 +564,11 @@ the server.
 `IntakeViewOptions` is `{ id, teleformId }`; `id` identifies the submission
 itself, and `teleformId` is required alongside it because the server resolves
 field definitions against that form. `IntakeWriteOptions` is `{ session,
-event, teleformId, data, progress? }`. `data` is a list of field objects
+event, teleformId, data, progress?, followUpToken? }`. `data` is a list of field objects
 (`{ id, name, label, type, value[] }`). `progress` is optional for multi-page
-forms. The stored `data` and the server-derived `contact` block are **PHI** —
+forms. `followUpToken` is an optional string that `create()` and `update()` send
+as the `follow_up_token` query parameter, never in the body; it is omitted when
+unset or empty. The stored `data` and the server-derived `contact` block are **PHI** —
 do not log the response body.
 
 `Event` values:
@@ -659,6 +662,30 @@ a debug log.
 `sync()` to push an order settled in an external CRM into AsterMD after
 settlement happens outside the SDK. In `payment.card`, `type` and `exp` are
 required and `last_4` (the card's last four digits) is optional.
+
+Each `orderIds` entry is either an order identifier or a `TreatmentSyncOrder`
+object, and the two can be mixed. Objects are sent as written. `unit_amount` is
+in **cents**:
+
+```ts
+await client.treatments().sync({
+  session,
+  userAgent,
+  orderIds: [
+    '28618',
+    {
+      order_id: '28619',
+      order_type: 'cycle', // or 'straight_sale'
+      items: [{ plan_id: planId, quantity: 1, unit_amount: 19900, name: 'Monthly plan' }],
+    },
+  ],
+});
+```
+
+`TreatmentSyncOrder` is
+`{ order_id, order_type, items, coupon_id?, next_renewal_at?, upsell? }`, and
+each item is
+`{ plan_id?, product_id?, variant_id?, quantity, unit_amount, name? }`.
 
 ### `coupons()`
 
@@ -1294,7 +1321,8 @@ If the SDK never received a response, the block ends with `# Transport error:
 
 **Note that redaction covers headers and bodies but never the URL.** Endpoints
 that take their input as a query parameter — `verification()`'s address and
-email checks, `geo()`'s `info()` and `blocklist()` — log that input verbatim.
+email checks, `geo()`'s `info()` and `blocklist()`, and the `followUpToken` of
+`intakeSubmissions()`'s `create()` and `update()` — log that input verbatim.
 Keep that in mind when deciding where debug logs are written and how long
 they are kept.
 

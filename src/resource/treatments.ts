@@ -56,12 +56,51 @@ export interface TreatmentVerificationOptions {
   id?: TreatmentIdVerificationOptions;
 }
 
+/** One line of a {@link TreatmentSyncOrder}. Keys are sent to the server as written. */
+export interface TreatmentSyncOrderItem {
+  /** The plan's id. */
+  plan_id?: string;
+  /** The product's id. */
+  product_id?: string;
+  /** The product variant's id. */
+  variant_id?: string;
+  /** How many units were ordered. */
+  quantity: number;
+  /** Price of one unit in cents, e.g. `4999` for 49.99. */
+  unit_amount: number;
+  /** Display name of the line. */
+  name?: string;
+}
+
+/**
+ * An order with its details, for {@link TreatmentSyncOptions.orderIds}. Keys are
+ * sent to the server as written.
+ */
+export interface TreatmentSyncOrder {
+  /** The order's identifier in your own commerce system. */
+  order_id: string;
+  /** Whether the order is a subscription cycle or a one-off sale. */
+  order_type: 'cycle' | 'straight_sale';
+  /** The order's lines. */
+  items: TreatmentSyncOrderItem[];
+  /** The coupon applied to the order. */
+  coupon_id?: string;
+  /** When the subscription next renews. */
+  next_renewal_at?: string;
+  /** Whether the order is an upsell. */
+  upsell?: boolean;
+}
+
 /** Options for {@link Treatments.sync}. */
 export interface TreatmentSyncOptions {
   /** The session the orders belong to. */
   session: string;
-  /** Order identifiers from your own commerce system. */
-  orderIds: string[];
+  /**
+   * The orders to reconcile. Each entry is either an order identifier from your
+   * own commerce system or a {@link TreatmentSyncOrder} carrying the order's
+   * details; the two can be mixed in one call.
+   */
+  orderIds: (string | TreatmentSyncOrder)[];
   /**
    * The visitor's user agent, forwarded as the required `User-Agent` header.
    * Since the SDK runs server-to-server, only the consuming application knows
@@ -180,12 +219,13 @@ export class Treatments extends AbstractResource {
    * The alternative to {@link Treatments.create} for flows where checkout happens
    * outside your storefront: hand over the session and your order identifiers and
    * the server creates the treatments and attributes them to that session's
-   * journey. Several orders can be reconciled in one call. `payment`, when
-   * supplied, carries the settled payment method for the order; `verification`,
-   * when supplied, records identity/contact verification already performed by
-   * the caller.
+   * journey. Several orders can be reconciled in one call, each given as a plain
+   * identifier or as a {@link TreatmentSyncOrder} with its items, whose
+   * `unit_amount` is in cents. `payment`, when supplied, carries the settled
+   * payment method for the order; `verification`, when supplied, records
+   * identity/contact verification already performed by the caller.
    *
-   * @param options The session, your order identifiers, the required user agent,
+   * @param options The session, your orders, the required user agent,
    *   and optional attribution, payment, and verification details.
    * @returns The created treatments.
    * @throws {TypeError} If `userAgent` is missing or empty.
